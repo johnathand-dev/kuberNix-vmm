@@ -14,28 +14,31 @@
     proxmox-nixos.url = "github:SaumonNet/proxmox-nixos";
   };
 
-  outputs = { self, nixpkgs, proxmox-nixos, nixos-generators, ... }: {
-    packages.aarch64-linux = {
-      ami = nixos-generators.nixosGenerate {
-        system = "aarch64-linux";
-        modules = [
-          ./configuration.nix
-          proxmox-nixos.nixosModules.proxmox-ve
+  outputs = { self, nixpkgs, proxmox-nixos, nixos-generators ,... }:
+  let
+    system = "x86_64-linux";
+    pkgs = nixpkgs.legacyPackages.${system};
+  in {
+    packages.${system}.default = {
+      amazon = nixos-generators.nixosGenerate {
+      inherit system;
+      modules = [
+        ./configuration.nix
+        proxmox-nixos.nixosModules.proxmox-ve
+        ({ pkgs, lib, ... }: {
+          services.proxmox-ve = {
+            enable = true;
+            ipAddress = "192.168.0.1";
+          };
 
-          ({ pkgs, lib, ... }: {
-            services.proxmox-ve = {
-              enable = true;
-              ipAddress = "192.168.0.1";
-            };
+          pkgs.overlays = [
+            proxmox-nixos.overlays.${system}
+          ];
 
-            pkgs.overlays = [
-              proxmox-nixos.overlays.aarch64-linux
-            ];
-
-            # The rest of your configuration...
-          })
-        ];
-        format = "amazon";
+          # The rest of your configuration...
+        })
+      ];
+      format = "amazon";
         
       };
     };
